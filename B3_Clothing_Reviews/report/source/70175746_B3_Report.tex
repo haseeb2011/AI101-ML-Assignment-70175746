@@ -1,0 +1,124 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+
+\begin{document}
+\title{Task [B3]: Predicting Star Ratings of E-Commerce Clothing Reviews}
+\author{\IEEEauthorblockN{Muhammad Haseeb}
+\IEEEauthorblockA{Roll No: 70175746 \quad Section: A\\
+Department of Intelligent Systems, The University of Lahore\\
+Repository: https://github.com/haseeb2011/AI101-ML-Assignment-70175746\\
+Instructor: Dr. Muhammad Awais, AI Architect}}
+
+\maketitle
+
+\section{Introduction}
+Predicting ordinal star ratings (1--5) from customer reviews supports retail sentiment monitoring. Crucially, the column \texttt{Recommended IND} is excluded because shoppers fill it out concurrently with the star rating, causing severe post-hoc leakage if included. We evaluate Multinomial Logistic Regression (unweighted vs. balanced), Linear SVM, and LightGBM across structured, text, and combined modalities, plus a 3-class sentiment reframing. Balanced LR (Balanced) reached a Macro-F1 of 0.4763 (Ordinal MAE = 0.48 stars), while the 3-class reframing achieved 0.6333 Macro-F1 (80.5\% accuracy).
+
+\section{Problem Statement}
+Given review prose and customer/product metadata \emph{x} (excluding \texttt{Recommended IND}), predict star rating \emph{y} $\in$ {1, 2, 3, 4, 5}. Success is measured via Macro-F1, Weighted-F1, per-class recall, and Ordinal MAE = mean(|predicted - true|).
+
+\section{Dataset Used}
+We use the Women's E-Commerce Clothing Reviews dataset [1] (23,486 rows). Dropping 845 rows with empty review text yields 22,641 valid samples. Titles and review bodies are concatenated alongside Age, log(1 + Positive Feedback Count), review length, and Division/Department/Class categories.
+
+\section{Dataset Statistics}
+Ratings are strongly skewed toward 5 stars (55.3\%), with 1-star reviews comprising only 3.7\%. Fig. 1 illustrates rating imbalance and longer negative/moderate critique lengths.
+
+\begin{table}[htbp]
+\caption{\textbf{Table 1: Dataset statistics.}}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Property & Value \\
+\midrule
+Samples (after cleaning) & 22,641 (845 empty text dropped) \\
+Features (numeric / cat / text) & 3 / 3 / 1 (Recommended IND excluded) \\
+Class distribution (1..5) & 842 / 1,565 / 2,871 / 5,077 / 12,531 \\
+Missing values (\%) & 0.0\% in text and target \\
+Train / Val / Test split & 15,848 / 3,396 / 3,397 (70\%/15\%/15\% stratified) \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.48\textwidth]{../../figures/fig1_eda.png}}
+\caption{Star rating skewness and review character length per star rating.}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised multi-class classification comparing Multinomial Logistic Regression (unweighted vs. balanced), Linear SVM, and LightGBM. Text is vectorized with TF-IDF (10,000 unigrams/bigrams), stacked with scaled numeric and one-hot product features.
+
+\subsection{Data Split Approach}
+Stratified 70/15/15 split with seed 42. Scalers and TF-IDF vocabularies fit strictly on training reviews. We also evaluate a 3-class reframing: Negative (1--2), Neutral (3), and Positive (4--5).
+
+\subsection{Parameter Settings}
+Table 2 lists model hyperparameters and class-weighting choices.
+
+\begin{table}[htbp]
+\caption{\textbf{Table 2: Hyperparameter settings.}}
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Model & Search / Config & Selected \\
+\midrule
+Multinomial LR & class\_weight $\in$ {None, balanced}, \emph{C}=1.0 & \emph{C} = 1.0, balanced \\
+Linear SVM & \emph{C} = 0.2, class\_weight = balanced & \emph{C} = 0.2, balanced \\
+LightGBM & \emph{n}=150, lr=0.08, class\_weight=balanced & \emph{n}=150, lr=0.08 \\
+TF-IDF & max\_features=10k, ngram=(1,2) & Word unigrams/bigrams \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+Table 3 compares all models, class weighting, and feature ablations. Per-class recalls for LR (Balanced) (stars 1--5) are 0.45, 0.34, 0.42, 0.48, 0.76. Fig. 2 shows the 5$\times$5 and 3-class confusion matrices.
+
+\begin{table}[htbp]
+\caption{\textbf{Table 3: Test-set results, weighting \& ablation comparison.}}
+\begin{center}
+\begin{tabular}{lllll}
+\toprule
+Model / Ablation & Acc & Macro-F1 & W-F1 & Ord. MAE \\
+\midrule
+LR Unweighted (Comb.) & 0.640 & 0.392 & 0.603 & 0.478 \\
+LR Balanced (Struct Only) & 0.278 & 0.198 & 0.319 & 1.473 \\
+LR Balanced (Text Only) & 0.613 & 0.462 & 0.626 & 0.485 \\
+LR Balanced (Combined) & 0.619 & 0.476 & 0.631 & 0.480 \\
+Linear SVM (Combined) & 0.641 & 0.464 & 0.633 & 0.453 \\
+\textbf{LightGBM (Combined)} & 0.593 & 0.450 & 0.603 & 0.526 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.48\textwidth]{../../figures/fig2_results.png}}
+\caption{5x5 Confusion matrix (LR (Balanced)) and 3-class sentiment reframing matrix.}
+\end{figure}
+
+\subsection{Analysis}
+\textbf{Adjacent Confusion (4 vs. 5 Stars):} Most errors fall between 4 and 5 stars (219 4-star rated 5; 352 5-star rated 4). This reflects inherent label ambiguity rather than model failure: shoppers use enthusiastic praise while deducting one star for minor fit quirks.
+
+
+\textbf{Structured Features Contribution:} Structured metadata alone gets Macro-F1 = 0.198, while text alone reaches 0.462. Combining them adds +0.014 Macro-F1, proving language drives prediction.
+
+
+\textbf{3-Class Business Framing \& Misclassifications:} Reframing into Negative/Neutral/Positive lifts accuracy to 80.5\% and Macro-F1 to 0.633, creating actionable customer-support triage. Example errors: (1) True=5, Pred=4: mixed positive/negative phrasing; (2) True=4, Pred=5: polite critique; (3) True=2, Pred=4: fit sizing ambiguity.
+
+\section{Conclusion}
+Balanced LR (Balanced) with TF-IDF and leak-free metadata achieved 0.476 Macro-F1 (Ord. MAE 0.48). Reframing to 3 sentiment tiers yields superior reliability (0.633 Macro-F1) for business triage. Next, we would fine-tune a pretrained BERT ordinal regressor.
+
+\section*{AI Use Disclosure}
+I used Claude 3.5 Sonnet and Gemini for boilerplate multi-class pipeline code and LaTeX formatting. Notebook cells 2--4 were code-assisted. I verified all content by executing the notebook top-to-bottom, confirming \texttt{Recommended IND} exclusion, and inspecting misclassified reviews. All experiments, results, and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\section*{References}
+[1] V. Agrawal, ``Women's Clothing E-Commerce Reviews,'' \emph{Kaggle}, 2018.\\
+[2] F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, vol. 12, pp. 2825--2830, 2011.
+
+\end{document}
