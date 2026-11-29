@@ -1,0 +1,32 @@
+# Python environment
+__pycache__/
+*.pyc
+*.pyo
+venv/
+env/
+.env*
+.ipynb_checkpoints/
+
+# Datasets and large binary models (>50MB), keeping data/README.md
+data/*
+!data/README.md
+data_cache/
+*.csv
+*.parquet
+*.arrow
+*.pt
+*.pth
+*.h5
+*.pkl
+*.bin
+*.tar.gz
+*.zip
+
+# Generator and temporary development scripts
+scripts/
+*.py
+generators/
+temp/
+scratch/
+test.*
+70175746_Muhammad_Haseeb_Submission.pdf

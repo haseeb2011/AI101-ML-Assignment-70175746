@@ -1,0 +1,31 @@
+# Core machine learning & scientific computing
+numpy>=1.24.0
+scipy>=1.10.0
+pandas>=2.0.0
+scikit-learn>=1.4.0
+lightgbm>=4.3.0
+
+# Visualization
+matplotlib>=3.8.0
+seaborn>=0.13.0
+
+# Natural Language Processing & Seq2Seq Evaluation
+nltk>=3.8.0
+sacrebleu>=2.4.0
+rouge-score>=0.1.2
+
+# Deep Learning, Vision & Transformers (Pool C)
+torch>=2.2.0
+torchvision>=0.17.0
+transformers>=4.40.0
+datasets>=2.18.0
+sentencepiece>=0.2.0
+protobuf>=4.25.0
+pyarrow>=15.0.0
+Pillow>=10.0.0
+
+# Dataset Fetching & Notebooks
+ucimlrepo>=0.0.7
+requests>=2.31.0
+nbformat>=5.9.0
+jupyter>=1.0.0
