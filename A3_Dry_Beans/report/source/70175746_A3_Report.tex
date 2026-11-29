@@ -1,0 +1,121 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+
+\begin{document}
+\title{Task [A3]: Dry Bean Variety Recognition from Shape Features}
+\author{\IEEEauthorblockN{Muhammad Haseeb}
+\IEEEauthorblockA{Roll No: 70175746 \quad Section: A\\
+Department of Intelligent Systems, The University of Lahore\\
+Repository: https://github.com/haseeb2011/AI101-ML-Assignment-70175746\\
+Instructor: Dr. Muhammad Awais, AI Architect}}
+
+\maketitle
+
+\section{Introduction}
+Automating bean variety sorting using high-resolution morphological descriptors is pivotal for modern agricultural quality assurance. Seven commercial dry bean cultivars (Barbunya, Bombay, Cali, Dermason, Horoz, Seker, Sira) exhibit geometric similarities that complicate classification. In this study, we train four multi-class models across a stratified 70/15/15 partition, evaluate class-weight balancing, and investigate PCA dimensionality reduction. Support Vector Classification with an RBF kernel attained a peak test accuracy of 92.4\% and a Macro-F1 of 0.935, with 8 principal components preserving over 98\% of peak discriminative capacity.
+
+\section{Problem Statement}
+Given morphological shape vectors $x \in \mathbb{R}^{16}$, predict cultivar variety $y \in \{1, \dots, 7\}$. Because dataset frequencies range from 3,546 Dermason grains to 522 Bombay grains, success is measured via Macro-F1, Weighted-F1, and per-class recall.
+
+\section{Dataset Used}
+We utilize the Dry Bean benchmark from the UCI Machine Learning Repository curated by Koklu and Ozkan \cite{koklu2020}. The dataset contains 13,611 grains characterized by 12 dimensional attributes (area, perimeter, axis lengths, eccentricity, convex area, extent, solidity, roundness, compactness) and 4 shape factors. Zero missing entries exist in the benchmark.
+
+\section{Dataset Statistics}
+The 13,611 samples span seven imbalanced classes: Dermason (3,546), Sira (2,636), Seker (2,027), Horoz (1,928), Cali (1,630), Barbunya (1,322), and Bombay (522). Fig. 1 shows the class distribution and a 2D PCA projection highlighting cluster separation and boundary overlap.
+
+\begin{table}[htbp]
+\caption{Dataset statistics.}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Samples (after cleaning) & 13,611 \\
+Features (numeric / categorical / text) & 16 / 0 / 0 \\
+Target classes & 7 cultivars \\
+Class distribution & Dermason 3,546 ... Bombay 522 \\
+Missing values (\%) & 0.0\% \\
+Train / Val / Test split & 9,527 / 2,042 / 2,042 (70\%/15\%/15\%) \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.48\textwidth]{figures/fig1_eda.png}}
+\caption{Class balance and 2D PCA projection of the 7 dry bean varieties.}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised 7-class classification comparing Multinomial Logistic Regression (baseline), Support Vector Machine with an RBF kernel, Random Forest Classifier, and an MLP Neural Network.
+
+\subsection{Data Split Approach}
+A stratified 70/15/15 train/validation/test split with seed 42 was employed. Features were standardized strictly using parameters learned on the training split.
+
+\subsection{Parameter Settings}
+Hyperparameters were tuned on the validation set. Table II summarizes parameter selections.
+
+\begin{table}[htbp]
+\caption{Hyperparameter settings.}
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\textbf{Model} & \textbf{Search space} & \textbf{Selected} \\
+\midrule
+Multinomial LR & $C \in \{0.1, 1, 10\}$, class\_weight & $C = 1.0$, balanced \\
+SVM (RBF) & $C \in \{1, 10, 50\}, \gamma \in \{\text{scale}, 0.01\}$ & $C = 10.0, \gamma = \text{scale}$ \\
+Random Forest & $n \in \{100, 150\}, d \in \{8, 12\}$ & $n=150, d=12$ \\
+MLP Classifier & Layers: (100,), (100, 50), max\_iter=500 & (100, 50), Adam \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+Models were evaluated once on the 2,042 test grains (Table III). Fig. 2 presents the 7$\times$7 confusion matrix for SVM (RBF) and Macro-F1 across PCA components $k \in \{2, 4, 8, 16\}$.
+
+\begin{table}[htbp]
+\caption{Test-set results. Best value in bold.}
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{Macro-F1} & \textbf{Weighted-F1} \\
+\midrule
+Multinomial LR & 0.9123 & 0.9275 & 0.9126 \\
+\textbf{SVM (RBF)} & \textbf{0.9236} & \textbf{0.9353} & \textbf{0.9238} \\
+Random Forest & 0.9158 & 0.9288 & 0.9159 \\
+MLP Classifier & 0.9236 & 0.9350 & 0.9236 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.48\textwidth]{figures/fig2_results.png}}
+\caption{7x7 Confusion matrix and Macro-F1 vs PCA components k.}
+\end{figure}
+
+\subsection{Analysis}
+\textbf{Variety Confusion Analysis:} The confusion matrix reveals that Sira and Dermason exhibit the highest cross-confusion (~60 misclassified grains). Inspecting their feature distributions confirms that both are small, white, compact beans with heavily overlapping area, perimeter, and aspect ratios. Bombay, conversely, achieves 100\% classification recall due to its massive surface area and distinct elongation.
+
+\textbf{Class Weighting Impact:} Comparing unweighted vs. balanced Logistic Regression demonstrated that balanced weighting improves minority class recall (Bombay, Cali), raising validation Macro-F1 from 0.923 to 0.934 with negligible overall accuracy degradation (<0.3\%).
+
+\textbf{PCA Dimensionality:} Training on the first $k$ PCA components shows that $k=8$ retains a Macro-F1 of 0.936, capturing over 98.7\% of the full 16-feature performance. Conversely, $k=2$ collapses Macro-F1 to 0.877 due to loss of subtle morphological variance.
+
+\section{Conclusion}
+SVM (RBF) with class balancing provides the most dependable classification (0.935 Macro-F1). Seed sorting systems can operate efficiently on 8 PCA dimensions without tangible loss of sorting fidelity.
+
+\section*{AI Use Disclosure}
+I used Claude 3.5 Sonnet and Gemini 1.5 Pro for boilerplate script generation and LaTeX report layout. Notebook cells 3--6 were code-assisted. I verified all content by running the code, checking cross-validation and confusion matrices, and verifying metrics. All experiments, results, and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{00}
+\bibitem{koklu2020} M. Koklu and I. A. Ozkan, ``Multiclass classification of dry beans using computer vision and machine learning techniques,'' \emph{Computers and Electronics in Agriculture}, vol. 174, p. 105507, 2020.
+\bibitem{sklearn} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+\end{document}
