@@ -1,0 +1,122 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+
+\begin{document}
+\title{Task [A2]: Predicting Concrete Compressive Strength}
+\author{\IEEEauthorblockN{Muhammad Haseeb}
+\IEEEauthorblockA{Roll No: 70175746 \quad Section: A\\
+Department of Intelligent Systems, The University of Lahore\\
+Repository: https://github.com/haseeb2011/AI101-ML-Assignment-70175746\\
+Instructor: Dr. Muhammad Awais, AI Architect}}
+
+\maketitle
+
+\section{Introduction}
+Predicting 28-day concrete compressive strength directly from batch proportions and curing age accelerates civil engineering validation and reduces laboratory curing waiting times. The physical relationship between mix design and strength is non-linear: strength surges rapidly during early cement hydration before plateauing logarithmically. In this study, we compare linear and non-linear regressors, formulate domain-driven feature engineering (water-to-cement ratio and logarithmic age), and perform rigorous 5-fold cross-validation. Gradient Boosting equipped with engineered features achieved a test RMSE of 4.30 MPa ($R^2 = 0.928$), outperforming linear regression by over 45\% in error reduction.
+
+\section{Problem Statement}
+Given mix constituents $x \in \mathbb{R}^8$ in $\text{kg/m}^3$ and curing duration in days, we learn a regression mapping $f: x \mapsto y \in [2, 83]$ MPa. Success is measured by Root Mean Squared Error (RMSE), Mean Absolute Error (MAE), and Coefficient of Determination ($R^2$) under physical consistency constraints.
+
+\section{Dataset Used}
+We evaluate the Concrete Compressive Strength dataset curated by Prof. I-Cheng Yeh from the UCI Machine Learning Repository \cite{uci165}. The benchmark comprises 1,030 experimental formulations. Inputs encompass cement, blast-furnace slag, fly ash, water, superplasticizer, coarse aggregate, fine aggregate, and curing age. No missing values exist in the records.
+
+\section{Dataset Statistics}
+The target strength exhibits a mean of 35.81 MPa (std: 16.71 MPa, range: 2.33--82.60 MPa). Fig. 1 shows the heavy positive skew of curing age and the distinct inverse relationship between compressive strength and the water/cement ratio.
+
+\begin{table}[htbp]
+\caption{Dataset statistics.}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Samples (after cleaning) & 1,030 \\
+Features (numeric / categorical / text) & 8 / 0 / 0 \\
+Target range (MPa) & [2.33, 82.60] (mean: 35.81 $\pm$ 16.71) \\
+Missing values (\%) & 0.0\% \\
+Train / test split & 824 / 206 (80\% / 20\%) \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.48\textwidth]{figures/fig1_eda.png}}
+\caption{Age distribution skewness and strength vs. water/cement ratio.}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised regression comparing Linear Regression (baseline), Polynomial Features (degree 2) with Ridge regularization, Random Forest Regressor, Gradient Boosting, and a multi-layer perceptron (MLPRegressor).
+
+\subsection{Data Split Approach}
+An 80/20 train/test split (824 train, 206 test) was executed with random seed 42. Hyperparameter selection employed 5-fold cross-validation on the training set. Scaling transformers were fitted strictly on training folds.
+
+\subsection{Parameter Settings}
+Table II itemizes the hyperparameter configurations searched and selected.
+
+\begin{table}[htbp]
+\caption{Hyperparameter settings.}
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\textbf{Model} & \textbf{Search space} & \textbf{Selected} \\
+\midrule
+Linear Reg. & Intercept fit, SVD & Default OLS \\
+Poly + Ridge & $\alpha \in \{0.1, 1.0, 10.0\}$, deg $\in \{2, 3\}$ & $\alpha = 10.0$, deg = 2 \\
+Random Forest & $n \in \{100, 150\}, d \in \{8, 12\}$ & $n=150, d=12$ \\
+Grad. Boosting & $\text{lr} \in \{0.05, 0.08\}, n \in \{150, 200\}$ & $\text{lr}=0.08, n=200, d=4$ \\
+MLP Regressor & Layers: (100,), (100, 50), max\_iter=500 & (100, 50), Adam \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+Table III contrasts model performance with and without engineered features (`water_cement_ratio`, `log_age`). Fig. 2 displays predicted vs. actual compressive strength and residual errors for Gradient Boosting.
+
+\begin{table}[htbp]
+\caption{Test-set results (With vs Without Feature Engineering).}
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{Raw $R^2$} & \textbf{FE MAE} & \textbf{FE RMSE} & \textbf{FE $R^2$} \\
+\midrule
+Linear Reg. & 0.628 & 5.29 & 6.57 & 0.832 \\
+Poly + Ridge & 0.790 & 4.54 & 5.72 & 0.873 \\
+Random Forest & 0.880 & 3.73 & 5.37 & 0.888 \\
+\textbf{Grad. Boosting} & 0.912 & \textbf{3.03} & \textbf{4.30} & \textbf{0.928} \\
+MLP Regressor & 0.876 & 3.58 & 5.16 & 0.897 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.48\textwidth]{figures/fig2_predicted_vs_actual.png}}
+\caption{Predicted vs. actual strength and residual distribution for Gradient Boosting.}
+\end{figure}
+
+\subsection{Analysis}
+\textbf{Linear Baseline Underperformance:} The linear model underperforms ($R^2=0.628$) because compressive strength violates linearity. Hydration kinetics follow logarithmic saturation over time ($S \propto \ln(\text{age})$) and Abrams' empirical inverse power law with water/cement ratio ($S \propto w/c^{-1}$). Linear regression cannot represent these multiplicative dynamics without explicit transformations.
+
+\textbf{Efficacy of Engineered Features:} Introducing $\ln(\text{age})$ and $w/c$ ratio provided a major gain for parametric models, elevating Linear Regression $R^2$ from 0.628 to 0.832 and Polynomial Ridge $R^2$ to 0.873. Tree models already partition non-linear subspaces via recursive thresholding, yet still benefited from direct physical ratios.
+
+\textbf{Residual Distribution:} Residual plots show that the largest estimation errors occur in concrete cured for $<7$ days (where early hydration rates are highly sensitive to unobserved ambient temperature) and at extreme strengths ($>70$ MPa). Feature importances establish curing age, cement content, and water-to-cement ratio as the primary physical determinants.
+
+\section{Conclusion}
+Gradient Boosting achieved state-of-the-art predictive accuracy (RMSE: 4.30 MPa, $R^2 = 0.928$) when provided with physically grounded features. Incorporating domain equations directly into feature pipelines substantially bridges the gap between physics and empirical ML.
+
+\section*{AI Use Disclosure}
+I used Claude 3.5 Sonnet and Gemini 1.5 Pro for boilerplate regression code and LaTeX report formatting. Notebook cells 3--5 were code-assisted. I verified all content by executing the notebooks end-to-end, validating cross-validation metrics, and checking residual plots. All experiments, results, and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{00}
+\bibitem{uci165} I.-C. Yeh, ``Modeling of strength of high-performance concrete using artificial neural networks,'' \emph{Cement and Concrete Research}, vol. 28, no. 12, pp. 1797--1808, 1998.
+\bibitem{sklearn} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+\end{document}
