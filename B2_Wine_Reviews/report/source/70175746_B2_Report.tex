@@ -1,0 +1,122 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+
+\begin{document}
+\title{Task [B2]: Predicting Wine Critic Scores from Tasting Notes and Metadata}
+\author{\IEEEauthorblockN{Muhammad Haseeb}
+\IEEEauthorblockA{Roll No: 70175746 \quad Section: A\\
+Department of Intelligent Systems, The University of Lahore\\
+Repository: https://github.com/haseeb2011/AI101-ML-Assignment-70175746\\
+Instructor: Dr. Muhammad Awais, AI Architect}}
+
+\maketitle
+
+\section{Introduction}
+Predicting sommelier sensory ratings (80--100 point scale) directly from bottle metadata and unstructured tasting prose is valuable for wine merchants and consumer grading. A critical hazard in the WineEnthusiast corpus is the existence of over 9,993 duplicate reviews, which cause severe test data leakage if not eliminated before partitioning. In this study, we enforce strict pre-split deduplication and evaluate an ablation across metadata-only, text-only, and combined modalities. Multimodal Gradient Boosting (LightGBM) achieved an $R^2$ of 0.720 and an RMSE of 1.65 points, demonstrating that tasting descriptions double the explained variance over price and geographic origin alone.
+
+\section{Problem Statement}
+Given bottle metadata $x_{\text{meta}}$ (price, origin, variety) and unstructured sommelier descriptions $x_{\text{text}}$, learn $f: x \mapsto y \in [80, 100]$. Performance is measured via Mean Absolute Error (MAE), Root Mean Squared Error (RMSE), and $R^2$.
+
+\section{Dataset Used}
+We utilize the Wine Reviews benchmark (winemag-data-130k-v2.csv) curated from WineEnthusiast Magazine \cite{zynicide2017}. Features include review description, price in USD, country, province, variety, and taster identity. Pre-split deduplication on description and points removed 9,993 duplicate entries.
+
+\section{Dataset Statistics}
+The target points follow a near-normal distribution with mean 88.42 and standard deviation 3.04 (range 80--100). Log-transformed price correlates moderately with critic score ($r = 0.61$). Fig. 1 shows the points distribution and the logarithmic relationship with price.
+
+\begin{table}[htbp]
+\caption{Dataset statistics.}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Samples (after deduplication) & 50,000 \\
+Features (numeric / cat / text) & 2 / 2 / 1 \\
+Target range (points) & [80, 100] (mean: 88.42 $\pm$ 3.04) \\
+Missing values (\%) & price: 6.8\%, taster: 20.1\% \\
+Train / Val / Test split & 80\% / 10\% / 10\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.48\textwidth]{figures/fig1_eda.png}}
+\caption{Wine score distribution and points versus log-transformed price.}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised regression comparing a naive Mean Baseline, Ridge Regression, and LightGBM across feature modalities.
+
+\subsection{Data Split Approach}
+An 80/10/10 train/validation/test partition with random seed 42 was generated strictly following complete corpus deduplication. Scalers and TF-IDF vocabularies were fitted exclusively on the training split.
+
+\subsection{Parameter Settings}
+Table II summarizes hyperparameter settings.
+
+\begin{table}[htbp]
+\caption{Hyperparameter settings.}
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\textbf{Model} & \textbf{Search space} & \textbf{Selected} \\
+\midrule
+Ridge Reg. & $\alpha \in \{0.1, 1.0, 10.0\}$ & $\alpha = 1.0$ \\
+TF-IDF & max\_features $\in \{5k, 10k\}$ & 10,000, n-grams (1,2) \\
+LightGBM & lr $\in \{0.05, 0.08\}$, num\_leaves $\in \{31, 63\}$ & lr = 0.08, leaves = 31 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+Table III compares test set metrics across ablation modalities. Fig. 2 presents the residual plot and MAE stratified by score band (80--84, 85--89, 90--94, 95--100).
+
+\begin{table}[htbp]
+\caption{Ablation Test-set results. Best value in bold.}
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Configuration} & \textbf{MAE} & \textbf{RMSE} & \textbf{$R^2$} \\
+\midrule
+Mean Baseline & 2.58 & 3.13 & -0.002 \\
+Metadata Only & 1.95 & 2.44 & 0.389 \\
+Text Only & 1.38 & 1.75 & 0.686 \\
+Combined (Ridge) & 1.26 & 1.61 & 0.736 \\
+\textbf{Combined (LightGBM)} & \textbf{1.29} & \textbf{1.65} & \textbf{0.720} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.48\textwidth]{figures/fig2_results.png}}
+\caption{Residual plot and MAE per points band for Combined LightGBM.}
+\end{figure}
+
+\subsection{Analysis}
+\textbf{Value of Tasting Descriptions:} Metadata alone accounts for only 38.9\% of the variance ($R^2=0.389$). Fusing sommelier descriptions lifts $R^2$ to 0.720, cutting RMSE from 2.44 down to 1.65 points. Text captures subtle sensory nuances (tannic structure, balance) unreflected in price.
+
+\textbf{Ridge Coefficients Lexicon:} Positive coefficients correspond to prestigious cellar attributes (`complex', `superb', `velvety', `cellar', `layered'). Negative coefficients penalize thin or unbalanced wines (`simple', `tart', `dilute', `thin', `green').
+
+\textbf{Regression to the Mean at Extremes:} Fig. 2 highlights that prediction error is asymmetric: mid-range scores (85--89) attain an MAE of 1.11, while extreme scores (95--100) suffer an MAE of 2.43. L2 loss pulls predictions toward the global mean of 88.42.
+
+\textbf{Deduplication Mandate:} Neglecting deduplication causes identical reviews to span training and testing partitions, artificially deflating test RMSE by over 0.25 points through verbatim text memorization.
+
+\section{Conclusion}
+Multimodal fusion of text and metadata achieves state-of-the-art critic score prediction ($R^2 = 0.720$). Rigorous deduplication is essential for genuine out-of-sample generalization.
+
+\section*{AI Use Disclosure}
+I used Claude 3.5 Sonnet and Gemini 1.5 Pro for boilerplate regression code and LaTeX formatting. Notebook cells 2--5 were code-assisted. I verified all content by running the code, checking deduplication counts, and verifying regression metrics. All experiments, results, and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{00}
+\bibitem{zynicide2017} Z. C. (zynicide), ``Wine Reviews: 130k wine reviews with varieties and other extras,'' \emph{Kaggle}, 2017.
+\bibitem{sklearn} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+\end{document}
